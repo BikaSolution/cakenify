@@ -298,6 +298,7 @@ func (c *client) BirthdaysForMonthDays(ctx context.Context, days []MonthDay) ([]
 		conditions = append(conditions, fmt.Sprintf("(birth_month = $%d AND birth_day = $%d)", len(args)-1, len(args)))
 	}
 
+	// #nosec G201 -- conditions hold only numbered placeholders; the values go in args.
 	query := fmt.Sprintf(
 		`SELECT id, user_id, person_name, birth_month, birth_day, birth_year, notes, created_at, updated_at
 		FROM birthdays WHERE %s`,
