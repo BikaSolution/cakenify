@@ -15,6 +15,9 @@ func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 	renderPage(w, "login.html", pageData{Title: "Log in"})
 }
 
+// maxUsernameBytes matches the validator's max on cakenify.CreateUserParams.Username.
+const maxUsernameBytes = 100
+
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		renderPage(w, "login.html", pageData{Title: "Log in", Error: "invalid form submission"})
@@ -22,6 +25,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	username := r.FormValue("username")
+	// Refuse before the limiter, so a huge username never becomes a map key.
+	if len(username) > maxUsernameBytes {
+		renderPage(w, "login.html", pageData{Title: "Log in", Error: "invalid username or password"})
+		return
+	}
 
 	// Check (and record against) both buckets regardless of short-circuiting,
 	// so a tripped IP limit doesn't leave the per-username bucket uncounted.

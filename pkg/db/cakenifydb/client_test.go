@@ -131,13 +131,13 @@ func TestBirthdays(t *testing.T) {
 	assert.Equal(t, "Jo Example", created.PersonName)
 
 	updated, err := db.UpdateBirthday(ctx, birthdayID, cakenifydb.UpdateBirthdayParams{
-		PersonName: "David A. Agar",
+		PersonName: "Jo A. Example",
 		BirthMonth: 3,
 		BirthDay:   15,
 		Notes:      "moved a day",
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "David A. Agar", updated.PersonName)
+	assert.Equal(t, "Jo A. Example", updated.PersonName)
 	assert.Equal(t, 15, updated.BirthDay)
 	assert.Nil(t, updated.BirthYear)
 

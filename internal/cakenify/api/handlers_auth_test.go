@@ -35,6 +35,7 @@ func TestServer_RequireAuth_RedirectsToLogin(t *testing.T) {
 func TestServer_Login(t *testing.T) {
 	tests := []struct {
 		name             string
+		username         string
 		password         string
 		setupMock        func(*mocksvc.MockService)
 		expectedStatus   int
@@ -60,6 +61,14 @@ func TestServer_Login(t *testing.T) {
 			expectedStatus: http.StatusOK,
 			expectedBody:   "invalid username or password",
 		},
+		{
+			name:           "username over the limit is refused before the rate limiter",
+			username:       strings.Repeat("a", maxUsernameBytes+1),
+			password:       "whatever",
+			setupMock:      func(svc *mocksvc.MockService) {},
+			expectedStatus: http.StatusOK,
+			expectedBody:   "invalid username or password",
+		},
 	}
 
 	for _, tt := range tests {
@@ -70,7 +79,11 @@ func TestServer_Login(t *testing.T) {
 
 			server := NewServer(svc, true)
 
-			form := url.Values{"username": {"alice"}, "password": {tt.password}}
+			username := tt.username
+			if username == "" {
+				username = "alice"
+			}
+			form := url.Values{"username": {username}, "password": {tt.password}}
 			req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			w := httptest.NewRecorder()
@@ -83,6 +96,9 @@ func TestServer_Login(t *testing.T) {
 			}
 			if tt.expectedBody != "" {
 				assert.Contains(t, w.Body.String(), tt.expectedBody)
+			}
+			if tt.username != "" {
+				assert.NotContains(t, server.loginLimiter.attempts, "user:"+username, "a refused username must not become a limiter key")
 			}
 		})
 	}

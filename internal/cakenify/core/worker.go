@@ -20,7 +20,7 @@ const (
 	reminderHour     = 10
 )
 
-// Worker sends the 10:00 reminders and the Sunday digest. It runs beside the HTTP server, not through the Service port.
+// Worker sends the 10:00 reminders and the Sunday digest, and purges expired sessions. It runs beside the HTTP server.
 type Worker struct {
 	db        cakenifydb.DB
 	notifiers cakenify.NotifierRegistry
