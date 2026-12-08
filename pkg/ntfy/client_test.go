@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -25,6 +26,9 @@ func TestClient_Publish(t *testing.T) {
 		{name: "no token still publishes", topic: "birthday_nw", token: "", serverStatus: http.StatusOK},
 		{name: "server error", topic: "birthday_nw", token: "tk_abc", serverStatus: http.StatusInternalServerError, expectedError: true},
 		{name: "empty topic rejected", topic: "", token: "tk_abc", expectedError: true},
+		{name: "path traversal topic rejected", topic: "../v1/account", token: "tk_abc", expectedError: true},
+		{name: "topic with slash rejected", topic: "birthday/nw", token: "tk_abc", expectedError: true},
+		{name: "topic over 64 characters rejected", topic: strings.Repeat("a", 65), token: "tk_abc", expectedError: true},
 	}
 
 	for _, tt := range tests {

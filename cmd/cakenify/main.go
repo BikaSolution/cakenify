@@ -106,7 +106,7 @@ func connectWithRetry(ctx context.Context, dsn string) (*sql.DB, error) {
 	)
 
 	var lastErr error
-	for i := 0; i < attempts; i++ {
+	for i := range attempts {
 		db, err := sql.Open("pgx", dsn)
 		if err == nil {
 			if pingErr := db.PingContext(ctx); pingErr == nil {

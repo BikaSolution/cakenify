@@ -41,6 +41,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// #nosec G124 -- Secure follows CAKENIFY_SECURE_COOKIES (default true); off only for local plain http.
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
 		Value:    session.ID.String(),
@@ -58,6 +59,15 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 		_ = s.service.Logout(r.Context(), sessionID)
 	}
 
-	http.SetCookie(w, &http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
+	// #nosec G124 -- Secure follows CAKENIFY_SECURE_COOKIES, as on login.
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   s.secureCookies,
+	})
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }

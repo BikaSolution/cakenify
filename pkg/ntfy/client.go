@@ -6,9 +6,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
+
+// topicPattern is ntfy's own rule for topic names. It also keeps a topic from
+// adding path segments ("../v1/account") to the publish URL.
+var topicPattern = regexp.MustCompile(`^[-_A-Za-z0-9]{1,64}$`)
 
 type client struct {
 	baseURL string
@@ -25,11 +30,11 @@ func NewClient(baseURL string) Client {
 }
 
 func (c *client) Publish(ctx context.Context, topic, token, title, body string) error {
-	if topic == "" {
-		return errors.Join(ErrInvalidParams, errors.New("topic cannot be empty"))
+	if !topicPattern.MatchString(topic) {
+		return errors.Join(ErrInvalidParams, errors.New("topic must be 1-64 letters, digits, '-' or '_'"))
 	}
 
-	target, err := url.JoinPath(c.baseURL, topic)
+	target, err := url.JoinPath(c.baseURL, topic) // #nosec G125 -- topicPattern allows no '/' or '.'.
 	if err != nil {
 		return errors.Join(ErrInvalidParams, err)
 	}
