@@ -118,7 +118,7 @@ func errorStatus(err error) int {
 }
 
 func (s *Server) renderError(w http.ResponseWriter, r *http.Request, operation string, err error) {
-	slog.Error("request failed", "operation", operation, "error", err)
+	slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "operation", operation, "error", err)
 	renderInlineError(w, errorStatus(err), "something went wrong")
 }
 

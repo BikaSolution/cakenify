@@ -33,10 +33,7 @@ func NewTicker(interval time.Duration, task func()) Client {
 }
 
 func (tc *tickerClient) Start(ctx context.Context) {
-	tc.wg.Add(1)
-	go func() {
-		defer tc.wg.Done()
-
+	tc.wg.Go(func() {
 		ticker := time.NewTicker(tc.interval)
 		defer ticker.Stop()
 
@@ -50,7 +47,7 @@ func (tc *tickerClient) Start(ctx context.Context) {
 				return
 			}
 		}
-	}()
+	})
 }
 
 func (tc *tickerClient) executeTask() {
