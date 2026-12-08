@@ -25,7 +25,7 @@ x-hardening: &hardening
 services:
   postgres:
     <<: *hardening
-    image: postgres:19.0-alpine3.24@sha256:8b0ff4cdf221f0c53d7fcda681d3b461be725c492cd881c5ec9c0ad25023f188
+    image: postgres:19.0-alpine3.24@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     container_name: cakenify-postgres
     # Run as the image's postgres user (uid 70) from the start, so the
     # entrypoint never needs root, chown or gosu — hence no cap_add at all.
@@ -94,7 +94,7 @@ services:
 
   cloudflared:
     <<: *hardening
-    image: cloudflare/cloudflared:2026.11.1@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
     container_name: cakenify-cloudflared
     mem_limit: 256m
     pids_limit: 128
