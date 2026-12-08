@@ -22,6 +22,7 @@ type DB interface {
 	CreateSession(ctx context.Context, params CreateSessionParams) (*Session, error)
 	SessionByID(ctx context.Context, id uuid.UUID) (*Session, error)
 	DeleteSession(ctx context.Context, id uuid.UUID) error
+	DeleteExpiredSessions(ctx context.Context, now time.Time) error
 
 	// Birthdays
 	CreateBirthday(ctx context.Context, params CreateBirthdayParams) (*Birthday, error)

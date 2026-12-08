@@ -12,11 +12,14 @@ Cakenify is free and open source (MIT, see `LICENSE`), made by BikaSolutions.
 **Out of scope**: self-registration, a JavaScript build step or framework, a public JSON API,
 shared lists between users. Say no to these unless the human asks for them.
 
-## Security First (CRITICAL)
+## Security and Privacy First (CRITICAL)
 
-The app is on the internet. Its database holds password hashes, sessions, people's birthdays and
-each user's ntfy access token. A mistake leaks someone else's data or lets a stranger send
-notifications as a user.
+**Security and privacy are the biggest concern in this project.** They come before features,
+speed and convenience. When in doubt, choose the option that keeps data safer and smaller.
+
+The app is on the internet. Its database holds password hashes, sessions, people's names and
+birthdays, and each user's ntfy access token. A mistake leaks someone else's data or lets a
+stranger send notifications as a user.
 
 - **Think about security on every change.** Before you write code, ask: what input is untrusted
   here, what secret passes through, what can an attacker reach? Write the answer in the PR.
@@ -24,11 +27,14 @@ notifications as a user.
   month: the scanners in the Quick Reference and the `security-auditor` agent.
 - **Fix or escalate.** A security finding is never "later". Fix it in the same change, or stop and
   tell the human.
+- **Protect personal data.** Collect only what a feature needs, keep it only as long as it needs,
+  show it only to its owner, and send it nowhere but the ntfy server in config. No analytics,
+  telemetry, trackers or third-party requests.
 - The full rules are in `10-security.md`. They override every other rule.
 
 ## Non-negotiables
 
-1. **Security first.** See above and `10-security.md`.
+1. **Security and privacy first.** See above and `10-security.md`.
 2. **Keep the layout.** Ports and adapters, mirrored from the existing code (`00-repo.md`).
 3. **Few dependencies.** The modules in `go.mod` are the set. A new one needs the human's OK.
 4. **Logic lives in `core`.** Handlers parse, call the `cakenify.Service` port and render. SQL lives in `pkg/db/cakenifydb`.
@@ -69,11 +75,10 @@ internal/cakenify/
   notify.go, ntfynotifier.go   # Notifier port + registry; the ntfy adapter
   api/                         # routes, middleware (auth, CSRF, rate limits, headers), handlers, render
   core/service.go              # Business logic: auth, birthdays, notification settings
-  core/worker.go               # 10:00 daily reminders and Sunday digest, guarded by scheduler_state
+  core/worker.go               # 10:00 reminders, Sunday digest and expired-session purge, guarded by scheduler_state
   mock/                        # Generated mocks: Service, Notifier
 pkg/
   db/cakenifydb/               # DB port, pgx implementation, migrate.sql (embedded), mocks
-  cronjob/                     # Ticker that runs a task on an interval
   ntfy/                        # Raw ntfy HTTP client
 web/                           # templates/ and static/ (htmx, app.js, style.css), embedded by web/embed.go
 Dockerfile, docker-compose.yml # Distroless image; app + Postgres + cloudflared, no published ports
@@ -88,8 +93,9 @@ Dockerfile, docker-compose.yml # Distroless image; app + Postgres + cloudflared,
    needs a CSRF token bound to the session.
 3. Handlers call `cakenify.Service`. Every birthday call takes the owner's ID, so a user only ever
    sees their own rows.
-4. The worker ticks, and at 10:00 in `CAKENIFY_TIMEZONE` it sends the day's reminders. On Sundays it
-   also sends the weekly digest. `scheduler_state` records each job's last run, so a restart never sends twice.
+4. The worker ticks, and at 10:00 in `CAKENIFY_TIMEZONE` it sends the day's reminders and deletes
+   expired sessions. On Sundays it also sends the weekly digest. `scheduler_state` records each
+   job's last run, so a restart never sends twice.
 5. A notification goes to the user's enabled strategies through the `NotifierRegistry`. Adding a
    channel means one adapter that implements `Notifier`, registered in `cmd/cakenify/main.go`.
 
@@ -104,7 +110,7 @@ A PostgreSQL major-version bump needs a dump and restore first (`README.md`, "Ba
 | Rule | When to apply |
 | --- | --- |
 | `00-repo.md` | Any change: layout, layers, dependencies, schema |
-| `10-security.md` | **Always**: secrets, untrusted input, auth, deploy, CI |
+| `10-security.md` | **Always**: secrets, personal data, untrusted input, auth, deploy, CI |
 | `20-frontend.md` | Editing `web/` or the render code in `internal/cakenify/api/` |
 | `30-errors.md` | Defining or returning errors |
 | `50-testing.md` | Writing or updating tests and mocks |

@@ -45,7 +45,7 @@ func TestServer_Login(t *testing.T) {
 			name:     "success sets cookie and redirects home",
 			password: "correct-horse-battery-staple",
 			setupMock: func(svc *mocksvc.MockService) {
-				svc.EXPECT().Login(gomock.Any(), "nick", "correct-horse-battery-staple").
+				svc.EXPECT().Login(gomock.Any(), "alice", "correct-horse-battery-staple").
 					Return(&cakenify.Session{ID: uuid.New(), UserID: uuid.New(), ExpiresAt: time.Now().Add(time.Hour)}, nil)
 			},
 			expectedStatus:   http.StatusSeeOther,
@@ -55,7 +55,7 @@ func TestServer_Login(t *testing.T) {
 			name:     "invalid credentials re-renders login with error",
 			password: "wrong",
 			setupMock: func(svc *mocksvc.MockService) {
-				svc.EXPECT().Login(gomock.Any(), "nick", "wrong").Return(nil, cakenify.ErrInvalidCredentials)
+				svc.EXPECT().Login(gomock.Any(), "alice", "wrong").Return(nil, cakenify.ErrInvalidCredentials)
 			},
 			expectedStatus: http.StatusOK,
 			expectedBody:   "invalid username or password",
@@ -70,7 +70,7 @@ func TestServer_Login(t *testing.T) {
 
 			server := NewServer(svc, true)
 
-			form := url.Values{"username": {"nick"}, "password": {tt.password}}
+			form := url.Values{"username": {"alice"}, "password": {tt.password}}
 			req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			w := httptest.NewRecorder()

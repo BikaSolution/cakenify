@@ -27,7 +27,7 @@ channels can be added later.
 | Database      | PostgreSQL 16 via `jackc/pgx/v5`; schema is embedded and migrated at startup |
 | Passwords     | `golang.org/x/crypto/bcrypt` |
 | Validation    | `go-playground/validator/v10` |
-| Scheduling    | Small in-repo ticker-based `cronjob` package |
+| Scheduling    | A one-minute ticker in `core.Worker` |
 | Notifications | `Notifier` port + strategy registry; `ntfy` is the first implementation |
 | Testing       | `testify` + `go.uber.org/mock` (gomock) |
 | Deploy        | Docker Compose: app + Postgres + Cloudflare Tunnel (`cloudflared`) |
@@ -42,7 +42,6 @@ internal/cakenify/
   port.go types.go errors.go notify.go ntfynotifier.go
 pkg/
   db/cakenifydb/         pgx-backed persistence, embedded migration
-  cronjob/               ticker-based job runner
   ntfy/                  raw ntfy HTTP client
 web/                     templates + static assets (embedded via web/embed.go)
 ```
@@ -160,13 +159,13 @@ Message formats:
 
 ```
 Title: Birthday today
-Body:  David Agar, Jane Doe
+Body:  Jo Example, Jane Doe
 ```
 
 ```
 Title: Birthdays this week
 Body:
-Tuesday: David Agar.
+Tuesday: Jo Example.
 Friday: Jane Doe, Sam Peters.
 ```
 

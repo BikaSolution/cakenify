@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -18,7 +19,6 @@ import (
 	"cakenify/internal/cakenify"
 	"cakenify/internal/cakenify/api"
 	"cakenify/internal/cakenify/core"
-	"cakenify/pkg/cronjob"
 	"cakenify/pkg/db/cakenifydb"
 	"cakenify/pkg/ntfy"
 )
@@ -63,9 +63,9 @@ func main() {
 	}
 
 	worker := core.NewWorker(db, notifiers, location)
-	job := cronjob.NewTicker(time.Minute, func() { worker.Tick(context.Background()) })
 	workerCtx, stopWorker := context.WithCancel(context.Background())
-	job.Start(workerCtx)
+	var workerDone sync.WaitGroup
+	workerDone.Go(func() { worker.Run(workerCtx, time.Minute) })
 
 	httpServer := &http.Server{
 		Addr:              ":" + cfg.Port,
@@ -93,8 +93,8 @@ func main() {
 	defer cancel()
 	_ = httpServer.Shutdown(shutdownCtx)
 
-	job.Stop()
 	stopWorker()
+	workerDone.Wait()
 }
 
 // connectWithRetry tolerates postgres not being ready yet right after

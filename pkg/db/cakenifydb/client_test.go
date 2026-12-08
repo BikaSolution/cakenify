@@ -49,18 +49,18 @@ func TestUsers(t *testing.T) {
 	userID := uuid.New()
 	created, err := db.CreateUser(ctx, cakenifydb.CreateUserParams{
 		ID:           userID,
-		Username:     "nick",
+		Username:     "alice",
 		PasswordHash: "hash",
 		IsAdmin:      true,
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "nick", created.Username)
+	assert.Equal(t, "alice", created.Username)
 	assert.True(t, created.IsAdmin)
 
-	_, err = db.CreateUser(ctx, cakenifydb.CreateUserParams{ID: uuid.New(), Username: "nick", PasswordHash: "hash"})
+	_, err = db.CreateUser(ctx, cakenifydb.CreateUserParams{ID: uuid.New(), Username: "alice", PasswordHash: "hash"})
 	assert.ErrorIs(t, err, cakenifydb.ErrAlreadyExists)
 
-	byUsername, err := db.UserByUsername(ctx, "nick")
+	byUsername, err := db.UserByUsername(ctx, "alice")
 	require.NoError(t, err)
 	assert.Equal(t, userID, byUsername.ID)
 
@@ -80,7 +80,7 @@ func TestSessions(t *testing.T) {
 	db := newTestDB(t)
 	ctx := context.Background()
 
-	user, err := db.CreateUser(ctx, cakenifydb.CreateUserParams{ID: uuid.New(), Username: "jurene", PasswordHash: "hash"})
+	user, err := db.CreateUser(ctx, cakenifydb.CreateUserParams{ID: uuid.New(), Username: "bob", PasswordHash: "hash"})
 	require.NoError(t, err)
 
 	sessionID := uuid.New()
@@ -92,6 +92,17 @@ func TestSessions(t *testing.T) {
 	fetched, err := db.SessionByID(ctx, sessionID)
 	require.NoError(t, err)
 	assert.WithinDuration(t, expiresAt, fetched.ExpiresAt, time.Second)
+
+	expiredID := uuid.New()
+	_, err = db.CreateSession(ctx, cakenifydb.CreateSessionParams{ID: expiredID, UserID: user.ID, ExpiresAt: time.Now().Add(-time.Minute)})
+	require.NoError(t, err)
+
+	require.NoError(t, db.DeleteExpiredSessions(ctx, time.Now()))
+
+	_, err = db.SessionByID(ctx, expiredID)
+	assert.ErrorIs(t, err, cakenifydb.ErrNotFound)
+	_, err = db.SessionByID(ctx, sessionID)
+	require.NoError(t, err, "a live session must survive the cleanup")
 
 	require.NoError(t, db.DeleteSession(ctx, sessionID))
 
@@ -111,13 +122,13 @@ func TestBirthdays(t *testing.T) {
 	created, err := db.CreateBirthday(ctx, cakenifydb.CreateBirthdayParams{
 		ID:         birthdayID,
 		UserID:     user.ID,
-		PersonName: "David Agar",
+		PersonName: "Jo Example",
 		BirthMonth: 3,
 		BirthDay:   14,
 		BirthYear:  &year,
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "David Agar", created.PersonName)
+	assert.Equal(t, "Jo Example", created.PersonName)
 
 	updated, err := db.UpdateBirthday(ctx, birthdayID, cakenifydb.UpdateBirthdayParams{
 		PersonName: "David A. Agar",

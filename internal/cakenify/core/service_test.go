@@ -38,7 +38,7 @@ func TestService_Login(t *testing.T) {
 			name:     "success",
 			password: "correct-horse-battery-staple",
 			setupMock: func(db *mockdb.MockDB) {
-				db.EXPECT().UserByUsername(gomock.Any(), "nick").Return(&cakenifydb.User{ID: userID, Username: "nick", PasswordHash: storedHash}, nil)
+				db.EXPECT().UserByUsername(gomock.Any(), "alice").Return(&cakenifydb.User{ID: userID, Username: "alice", PasswordHash: storedHash}, nil)
 				db.EXPECT().CreateSession(gomock.Any(), gomock.Any()).DoAndReturn(
 					func(_ context.Context, params cakenifydb.CreateSessionParams) (*cakenifydb.Session, error) {
 						assert.Equal(t, userID, params.UserID)
@@ -50,7 +50,7 @@ func TestService_Login(t *testing.T) {
 			name:     "wrong password",
 			password: "wrong",
 			setupMock: func(db *mockdb.MockDB) {
-				db.EXPECT().UserByUsername(gomock.Any(), "nick").Return(&cakenifydb.User{ID: userID, Username: "nick", PasswordHash: storedHash}, nil)
+				db.EXPECT().UserByUsername(gomock.Any(), "alice").Return(&cakenifydb.User{ID: userID, Username: "alice", PasswordHash: storedHash}, nil)
 			},
 			expectedError: cakenify.ErrInvalidCredentials,
 		},
@@ -58,7 +58,7 @@ func TestService_Login(t *testing.T) {
 			name:     "unknown user",
 			password: "whatever",
 			setupMock: func(db *mockdb.MockDB) {
-				db.EXPECT().UserByUsername(gomock.Any(), "nick").Return(nil, cakenifydb.ErrNotFound)
+				db.EXPECT().UserByUsername(gomock.Any(), "alice").Return(nil, cakenifydb.ErrNotFound)
 			},
 			expectedError: cakenify.ErrInvalidCredentials,
 		},
@@ -71,7 +71,7 @@ func TestService_Login(t *testing.T) {
 			tt.setupMock(db)
 
 			svc := core.New(db, cakenify.NewNotifierRegistry(), time.Hour)
-			session, err := svc.Login(context.Background(), "nick", tt.password)
+			session, err := svc.Login(context.Background(), "alice", tt.password)
 
 			if tt.expectedError != nil {
 				assert.ErrorIs(t, err, tt.expectedError)
@@ -92,11 +92,11 @@ func TestService_CreateUser(t *testing.T) {
 	}{
 		{
 			name:   "success",
-			params: cakenify.CreateUserParams{Username: "jurene", Password: "hunter22222", IsAdmin: false},
+			params: cakenify.CreateUserParams{Username: "bob", Password: "hunter22222", IsAdmin: false},
 			setupMock: func(db *mockdb.MockDB) {
 				db.EXPECT().CreateUser(gomock.Any(), gomock.Any()).DoAndReturn(
 					func(_ context.Context, params cakenifydb.CreateUserParams) (*cakenifydb.User, error) {
-						assert.Equal(t, "jurene", params.Username)
+						assert.Equal(t, "bob", params.Username)
 						assert.NotEmpty(t, params.PasswordHash)
 						return &cakenifydb.User{ID: params.ID, Username: params.Username, IsAdmin: params.IsAdmin}, nil
 					})
@@ -104,7 +104,7 @@ func TestService_CreateUser(t *testing.T) {
 		},
 		{
 			name:   "username taken",
-			params: cakenify.CreateUserParams{Username: "nick", Password: "hunter22222"},
+			params: cakenify.CreateUserParams{Username: "alice", Password: "hunter22222"},
 			setupMock: func(db *mockdb.MockDB) {
 				db.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(nil, cakenifydb.ErrAlreadyExists)
 			},
@@ -112,7 +112,7 @@ func TestService_CreateUser(t *testing.T) {
 		},
 		{
 			name:          "password too short",
-			params:        cakenify.CreateUserParams{Username: "nick", Password: "short"},
+			params:        cakenify.CreateUserParams{Username: "alice", Password: "short"},
 			setupMock:     func(*mockdb.MockDB) {},
 			expectedError: cakenify.ErrInvalidParameters,
 		},
@@ -144,7 +144,7 @@ func TestService_Birthday_OwnershipEnforced(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	db := mockdb.NewMockDB(ctrl)
-	db.EXPECT().Birthday(gomock.Any(), birthdayID).Return(&cakenifydb.Birthday{ID: birthdayID, UserID: owner, PersonName: "David Agar"}, nil).AnyTimes()
+	db.EXPECT().Birthday(gomock.Any(), birthdayID).Return(&cakenifydb.Birthday{ID: birthdayID, UserID: owner, PersonName: "Jo Example"}, nil).AnyTimes()
 
 	svc := core.New(db, cakenify.NewNotifierRegistry(), time.Hour)
 

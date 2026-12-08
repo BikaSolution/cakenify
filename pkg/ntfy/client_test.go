@@ -45,7 +45,7 @@ func TestClient_Publish(t *testing.T) {
 			defer server.Close()
 
 			c := ntfy.NewClient(server.URL)
-			err := c.Publish(context.Background(), tt.topic, tt.token, "Birthday today", "David Agar")
+			err := c.Publish(context.Background(), tt.topic, tt.token, "Birthday today", "Jo Example")
 
 			if tt.expectedError {
 				assert.Error(t, err)
@@ -54,7 +54,7 @@ func TestClient_Publish(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, "/"+tt.topic, gotPath)
 			assert.Equal(t, "Birthday today", gotTitle)
-			assert.Equal(t, "David Agar", gotBody)
+			assert.Equal(t, "Jo Example", gotBody)
 			if tt.token != "" {
 				assert.Equal(t, "Bearer "+tt.token, gotAuth)
 			} else {
