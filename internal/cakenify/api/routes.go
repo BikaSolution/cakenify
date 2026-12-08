@@ -63,7 +63,7 @@ func (s *Server) routes() {
 
 	// Liveness probe for the container HEALTHCHECK (cakenify -healthcheck).
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("ok"))
+		_, _ = w.Write([]byte("ok"))
 	})
 
 	s.mux.HandleFunc("GET /login", s.handleLoginPage)
