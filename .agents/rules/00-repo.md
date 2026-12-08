@@ -25,7 +25,7 @@ internal/cakenify/port.go     # Service: the port the api layer calls
 internal/cakenify/notify.go   # Notifier: the port each notification channel implements
 internal/cakenify/mock/       # Generated mocks. Never edit by hand
 pkg/db/cakenifydb/            # DB port, pgx implementation, migrate.sql, generated mocks
-pkg/cronjob/, pkg/ntfy/       # Small shared clients with their own ports and errors
+pkg/ntfy/                     # Raw ntfy client with its own port and errors
 web/                          # Templates and static files, embedded by web/embed.go
 ```
 

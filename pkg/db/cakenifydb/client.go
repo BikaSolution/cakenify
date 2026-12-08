@@ -176,6 +176,14 @@ func (c *client) DeleteSession(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+func (c *client) DeleteExpiredSessions(ctx context.Context, now time.Time) error {
+	if _, err := c.db.ExecContext(ctx, `DELETE FROM sessions WHERE expires_at <= $1`, now); err != nil {
+		return errors.Join(ErrInternal, err)
+	}
+
+	return nil
+}
+
 // Birthdays
 
 func (c *client) CreateBirthday(ctx context.Context, params CreateBirthdayParams) (*Birthday, error) {

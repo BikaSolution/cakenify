@@ -1,7 +1,7 @@
-# Security (CRITICAL)
+# Security and Privacy (CRITICAL)
 
-Security comes first. This rule overrides every other rule. When a feature and a security rule
-conflict, the security rule wins, and you tell the human.
+Security and privacy are the biggest concern in this project. This rule overrides every other
+rule. When a feature and a security or privacy rule conflict, the rule wins, and you tell the human.
 
 ## Public repo
 
@@ -18,6 +18,21 @@ You have NO PERMISSION to access, read, modify, or reference:
 - The live database or its dumps.
 
 Never suggest reading these files for any purpose.
+
+## Privacy
+
+The app holds personal data: usernames, the names and birthdays of people who never signed up,
+ntfy topics and tokens, and (in memory) client IPs for rate limits.
+
+- **Collect the least.** A new field of personal data needs a reason in the PR and the human's OK.
+- **Keep it no longer than needed.** The worker deletes expired sessions daily. Deleting a user
+  deletes their sessions, birthdays and settings (`ON DELETE CASCADE`). The rate limiters forget
+  a key once its window passes. Keep all three.
+- **Show it only to its owner.** No page, error or log shows one user's data to another.
+- **Send it nowhere else.** Personal data leaves the host only in a notification to the ntfy server
+  in config. No analytics, telemetry, trackers, external fonts or scripts, or other third-party
+  calls, from the server or the browser.
+- **No personal data in the repo.** Tests, examples and screenshots use made-up people.
 
 ## Accounts and sessions
 
@@ -38,8 +53,8 @@ Never suggest reading these files for any purpose.
 - **CSRF.** Every unsafe method needs the session-bound HMAC token, from the form field or the
   `X-CSRF-Token` header that `layout.html` sets for htmx. Never exempt a route.
 - **Rate limits.** Login is limited per IP and per username, and test notifications per user.
-  The client IP comes from `CF-Connecting-IP`. That is safe only while `cloudflared` is the only
-  way in, so never add `ports:` to `docker-compose.yml`.
+  The client IP comes from `CF-Connecting-IP` and nothing else. That is safe only while
+  `cloudflared` is the only way in, so never add `ports:` to `docker-compose.yml`.
 - **Bounded input.** Request bodies are capped at 1 MiB (`maxRequestBodyBytes`). Keep a cap on
   anything new that reads input or loops over it.
 - **Server limits.** Keep the `http.Server` timeouts and the header cap in `cmd/cakenify/main.go`.

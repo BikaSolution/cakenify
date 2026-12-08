@@ -95,9 +95,6 @@ func renderFragment(w http.ResponseWriter, file, definedName string, data any) {
 	}
 }
 
-// errorStatus maps a sentinel error to the HTTP status that best fits it —
-// the local stand-in for bash-checkout-services-go's experror-embedded
-// status, without pulling in that private package.
 func errorStatus(err error) int {
 	switch {
 	case errors.Is(err, cakenify.ErrNotFound):

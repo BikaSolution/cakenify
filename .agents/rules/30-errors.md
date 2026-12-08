@@ -9,7 +9,7 @@ Define sentinels in the package's `errors.go`, prefixed with the package name:
 var ErrNotFound = errors.New("cakenify: not found")
 ```
 
-`pkg/db/cakenifydb`, `pkg/ntfy` and `pkg/cronjob` have their own `errors.go` in the same style.
+`pkg/db/cakenifydb` and `pkg/ntfy` have their own `errors.go` in the same style.
 
 ## Wrapping
 

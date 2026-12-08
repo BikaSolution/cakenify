@@ -174,6 +174,20 @@ func (mr *MockDBMockRecorder) DeleteBirthday(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteBirthday", reflect.TypeOf((*MockDB)(nil).DeleteBirthday), ctx, id)
 }
 
+// DeleteExpiredSessions mocks base method.
+func (m *MockDB) DeleteExpiredSessions(ctx context.Context, now time.Time) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteExpiredSessions", ctx, now)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteExpiredSessions indicates an expected call of DeleteExpiredSessions.
+func (mr *MockDBMockRecorder) DeleteExpiredSessions(ctx, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteExpiredSessions", reflect.TypeOf((*MockDB)(nil).DeleteExpiredSessions), ctx, now)
+}
+
 // DeleteSession mocks base method.
 func (m *MockDB) DeleteSession(ctx context.Context, id uuid.UUID) error {
 	m.ctrl.T.Helper()

@@ -89,11 +89,11 @@ jobs:
         run: docker compose --env-file /dev/null config -q
 
       - name: Build the image
-        run: docker build -t cakenifyi .
+        run: docker build -t cakenify:ci .
 
       - name: Scan the image for known vulnerabilities
         run: |
-          docker save cakenifyi -o "$RUNNER_TEMP/image.tar"
+          docker save cakenify:ci -o "$RUNNER_TEMP/image.tar"
           go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1 scan image --archive "$RUNNER_TEMP/image.tar"
 
   # Leaked keys and tokens anywhere in the history, not just the latest commit.

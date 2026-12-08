@@ -16,12 +16,11 @@ import (
 const (
 	jobDailyReminder = "daily_reminder"
 	jobWeeklyDigest  = "weekly_digest"
+	jobSessionPurge  = "session_purge"
 	reminderHour     = 10
 )
 
-// Worker holds the daily/Sunday scheduler logic run by pkg/cronjob. It's
-// independent of the Service port — main.go wires it up alongside the HTTP
-// server, driven by its own Tick call rather than through api/ handlers.
+// Worker sends the 10:00 reminders and the Sunday digest, and purges expired sessions. It runs beside the HTTP server.
 type Worker struct {
 	db        cakenifydb.DB
 	notifiers cakenify.NotifierRegistry
@@ -33,9 +32,31 @@ func NewWorker(db cakenifydb.DB, notifiers cakenify.NotifierRegistry, location *
 	return &Worker{db: db, notifiers: notifiers, location: location, now: time.Now}
 }
 
-// Tick is called on a fixed interval (see pkg/cronjob). It's a no-op
-// outside the 10:00 hour and each job is guarded by scheduler_state so a
-// restart within the 10:00 window can't double-send.
+// Run calls Tick every interval until ctx ends.
+func (w *Worker) Run(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			// Finish a started tick on shutdown; a half-sent day would send again after restart.
+			w.safeTick(context.WithoutCancel(ctx))
+		}
+	}
+}
+
+func (w *Worker) safeTick(ctx context.Context) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("worker: tick panicked", "recovered", r)
+		}
+	}()
+	w.Tick(ctx)
+}
+
+// Tick does nothing outside the 10:00 hour. scheduler_state stops a restart in that hour from sending twice.
 func (w *Worker) Tick(ctx context.Context) {
 	now := w.now().In(w.location)
 	if now.Hour() != reminderHour {
@@ -47,6 +68,8 @@ func (w *Worker) Tick(ctx context.Context) {
 	if now.Weekday() == time.Sunday {
 		w.runOnce(ctx, jobWeeklyDigest, now, w.sendWeeklyDigest)
 	}
+
+	w.runOnce(ctx, jobSessionPurge, now, w.db.DeleteExpiredSessions)
 }
 
 func (w *Worker) runOnce(ctx context.Context, jobName string, now time.Time, run func(ctx context.Context, now time.Time) error) {

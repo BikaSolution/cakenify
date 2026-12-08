@@ -35,6 +35,7 @@ func TestServer_RequireAuth_RedirectsToLogin(t *testing.T) {
 func TestServer_Login(t *testing.T) {
 	tests := []struct {
 		name             string
+		username         string
 		password         string
 		setupMock        func(*mocksvc.MockService)
 		expectedStatus   int
@@ -45,7 +46,7 @@ func TestServer_Login(t *testing.T) {
 			name:     "success sets cookie and redirects home",
 			password: "correct-horse-battery-staple",
 			setupMock: func(svc *mocksvc.MockService) {
-				svc.EXPECT().Login(gomock.Any(), "nick", "correct-horse-battery-staple").
+				svc.EXPECT().Login(gomock.Any(), "alice", "correct-horse-battery-staple").
 					Return(&cakenify.Session{ID: uuid.New(), UserID: uuid.New(), ExpiresAt: time.Now().Add(time.Hour)}, nil)
 			},
 			expectedStatus:   http.StatusSeeOther,
@@ -55,8 +56,16 @@ func TestServer_Login(t *testing.T) {
 			name:     "invalid credentials re-renders login with error",
 			password: "wrong",
 			setupMock: func(svc *mocksvc.MockService) {
-				svc.EXPECT().Login(gomock.Any(), "nick", "wrong").Return(nil, cakenify.ErrInvalidCredentials)
+				svc.EXPECT().Login(gomock.Any(), "alice", "wrong").Return(nil, cakenify.ErrInvalidCredentials)
 			},
+			expectedStatus: http.StatusOK,
+			expectedBody:   "invalid username or password",
+		},
+		{
+			name:           "username over the limit is refused before the rate limiter",
+			username:       strings.Repeat("a", maxUsernameBytes+1),
+			password:       "whatever",
+			setupMock:      func(svc *mocksvc.MockService) {},
 			expectedStatus: http.StatusOK,
 			expectedBody:   "invalid username or password",
 		},
@@ -70,7 +79,11 @@ func TestServer_Login(t *testing.T) {
 
 			server := NewServer(svc, true)
 
-			form := url.Values{"username": {"nick"}, "password": {tt.password}}
+			username := tt.username
+			if username == "" {
+				username = "alice"
+			}
+			form := url.Values{"username": {username}, "password": {tt.password}}
 			req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			w := httptest.NewRecorder()
@@ -83,6 +96,9 @@ func TestServer_Login(t *testing.T) {
 			}
 			if tt.expectedBody != "" {
 				assert.Contains(t, w.Body.String(), tt.expectedBody)
+			}
+			if tt.username != "" {
+				assert.NotContains(t, server.loginLimiter.attempts, "user:"+username, "a refused username must not become a limiter key")
 			}
 		})
 	}

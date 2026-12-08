@@ -74,7 +74,7 @@ func TestServer_TestNotification(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			svc := mocksvc.NewMockService(ctrl)
-			svc.EXPECT().SessionUser(gomock.Any(), gomock.Any()).Return(&cakenify.User{Username: "nick"}, nil).AnyTimes()
+			svc.EXPECT().SessionUser(gomock.Any(), gomock.Any()).Return(&cakenify.User{Username: "alice"}, nil).AnyTimes()
 			tt.setupMock(svc)
 
 			server := NewServer(svc, true)
