@@ -25,7 +25,7 @@ x-hardening: &hardening
 services:
   postgres:
     <<: *hardening
-    image: postgres:19.0-alpine3.24@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:19.0-alpine3.24@sha256:49d9f0e13889c07cc04f112a627f3a8804eaf61a01048f646de94e54eca54a04
     container_name: cakenify-postgres
     # Run as the image's postgres user (uid 70) from the start, so the
     # entrypoint never needs root, chown or gosu — hence no cap_add at all.
